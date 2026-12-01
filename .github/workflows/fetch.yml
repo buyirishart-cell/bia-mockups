@@ -1,0 +1,24 @@
+name: fetch
+on:
+  push:
+    branches: [fetch-masters]
+    paths: [urls.txt]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: download
+        run: |
+          mkdir -p raw
+          while IFS='|' read -r name url; do
+            [ -z "$name" ] && continue
+            [ -f "raw/$name" ] && continue
+            curl -sSL --retry 3 -o "raw/$name" "$url" || echo "FAIL $name"
+          done < urls.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add raw && git commit -m "fetched raw images [skip ci]" && git push || echo nothing
